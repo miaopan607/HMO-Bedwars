@@ -1576,6 +1576,15 @@ public class English extends Language {
         yml.addDefault(Messages.CONFIG_SET_CONFLICT, "&c主配置已有未加载修改，请先执行 reload");
         yml.addDefault(Messages.CONFIG_SET_INVALID_KEY, "&c只允许修改主配置已有叶子键，不允许配置节或未知键");
         yml.addDefault(Messages.CONFIG_SET_INVALID_VALUE, "&c配置值无效：请使用匹配原类型的有限数字、布尔、字符串或标量列表，并满足该配置的取值要求");
+        yml.addDefault(Messages.HMO_CMD_DISPLAY, "&e/{command} hmo <status|toggle|record|score|scores|reload> &7- Manage match recording and auto-scoring");
+        yml.addDefault(Messages.HMO_CMD_USAGE, "&eUsage: /{command} hmo <status|toggle [on|off]|record [on|off]|score [on|off]|scores [arena]|reload>");
+        yml.addDefault(Messages.HMO_CMD_STATUS, "&b[HMO] &fMaster: {enabled} &7| &fRecord: {record} &7| &fScore: {score} &7| &fActive Sessions: &e{sessions}");
+        yml.addDefault(Messages.HMO_CMD_TOGGLED, "&b[HMO] &f{target} has been set to {state}");
+        yml.addDefault(Messages.HMO_CMD_RELOADED, "&b[HMO] &ahmo.yml has been reloaded.");
+        yml.addDefault(Messages.HMO_CMD_NO_SESSION, "&b[HMO] &cNo active HMO session found for that arena.");
+        yml.addDefault(Messages.HMO_SCORE_SUMMARY_HEADER, "&6&l================ HMO Match Scores ================");
+        yml.addDefault(Messages.HMO_SCORE_SUMMARY_LINE, "&e#{rank} {teamColor}{teamName} &f- &a&l{total} pts &7(Bed: {bed}, Final: {finalKill}, Placement: {placement})");
+        yml.addDefault(Messages.HMO_SCORE_SUMMARY_FOOTER, "&6&l==================================================");
         save();
         setPrefix(m(Messages.PREFIX));
         setPrefixStatic(m(Messages.PREFIX));

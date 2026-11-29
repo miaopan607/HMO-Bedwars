@@ -108,6 +108,7 @@ public final class ConfigurationReloadService {
         add(files, BedWars.signs, "signs.yml");
         add(files, BedWars.generators, "generators.yml");
         add(files, BedWars.shop, "shop.yml");
+        if (BedWars.getHmoManager() != null) add(files, BedWars.getHmoManager().getConfig(), "hmo.yml");
         ConfigManager upgrades = UpgradesManager.getConfiguration();
         if (upgrades != null) add(files, upgrades, upgrades.getName() + ".yml");
         for (Language language : Language.getLanguages()) add(files, language, "Languages/overrides/" + language.getName() + ".yml");
@@ -122,6 +123,12 @@ public final class ConfigurationReloadService {
     /** A newly validated arena has consumed its file, including normal round rebuilds. */
     public void registerArena(ConfigManager manager) {
         accepted.put("Arenas/" + manager.getName() + ".yml", ConfigurationValues.copy(manager.getYml()));
+    }
+
+    /** 同步通过命令即时写盘的独立配置文件快照，避免 /bw reload 误报变更。 */
+    public void syncManagedConfig(String file, ConfigManager manager) {
+        if (file == null || manager == null) return;
+        accepted.put(file, ConfigurationValues.copy(manager.getYml()));
     }
 
     public void reload(CommandSender sender) {
@@ -198,6 +205,9 @@ public final class ConfigurationReloadService {
         if (file.startsWith("Languages/")) {
             if (path.equals(Messages.FORMATTING_SCOREBOARD_DATE) || path.equals(Messages.FORMATTING_SCOREBOARD_NEXEVENT_TIMER)
                     || path.startsWith("shop-") || path.startsWith("upgrades-")) return ApplyTiming.RESTART;
+            return ApplyTiming.IMMEDIATE;
+        }
+        if (file.equals("hmo.yml")) {
             return ApplyTiming.IMMEDIATE;
         }
         if (file.equals("signs.yml")) {
@@ -383,6 +393,7 @@ public final class ConfigurationReloadService {
         ArenaGUI.refreshConfiguration();
         LoadedUser.refreshConfiguration();
         HealPoolTask.refreshConfiguration();
+        if (BedWars.getHmoManager() != null) BedWars.getHmoManager().refreshConfiguration();
         Set<Listener> refreshed = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         for (RegisteredListener registration : HandlerList.getRegisteredListeners(BedWars.plugin)) {
             Listener listener = registration.getListener();

@@ -9,6 +9,7 @@ import io.netty.channel.ChannelPromise;
 import org.bukkit.entity.Player;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.logging.Level;
 
 public class PacketInterceptor {
@@ -17,6 +18,10 @@ public class PacketInterceptor {
     private static Field FIELD_NETWORK_MANAGER;
     private static Field FIELD_CHANNEL;
     private static Field FIELD_CHAT_COMPONENT; // PacketPlayOutChat.a
+    private static Field FIELD_CHAT_POSITION; // PacketPlayOutChat.b (0=chat, 1=system, 2=actionbar)
+    private static Field FIELD_CHAT_COMPONENTS; // Spigot PacketPlayOutChat.components
+    private static Method METHOD_FROM_COMPONENT; // CraftChatMessage.fromComponent(IChatBaseComponent)
+    private static Method METHOD_COMPONENT_TEXT; // IChatBaseComponent.c()
 
     private static boolean initialized = false;
     private static boolean enabled = false;
@@ -71,6 +76,33 @@ public class PacketInterceptor {
             FIELD_CHANNEL.setAccessible(true);
             FIELD_CHAT_COMPONENT.setAccessible(true);
 
+            // 解析 PacketPlayOutChat 位置字段 (0=chat, 1=system, 2=actionbar) 与文本提取方法
+            try {
+                FIELD_CHAT_POSITION = classPacketPlayOutChat.getDeclaredField("b");
+                FIELD_CHAT_POSITION.setAccessible(true);
+            } catch (NoSuchFieldException ignored) {
+                for (Field f : classPacketPlayOutChat.getDeclaredFields()) {
+                    if (f.getType() == byte.class) {
+                        FIELD_CHAT_POSITION = f;
+                        FIELD_CHAT_POSITION.setAccessible(true);
+                        break;
+                    }
+                }
+            }
+            try {
+                FIELD_CHAT_COMPONENTS = classPacketPlayOutChat.getField("components");
+            } catch (NoSuchFieldException ignored) {
+                // 非 Spigot 扩展字段时忽略
+            }
+            try {
+                Class<?> classIChatBaseComponent = Class.forName("net.minecraft.server." + nmsVersion + ".IChatBaseComponent");
+                Class<?> classCraftChatMessage = Class.forName("org.bukkit.craftbukkit." + nmsVersion + ".util.CraftChatMessage");
+                METHOD_FROM_COMPONENT = classCraftChatMessage.getMethod("fromComponent", classIChatBaseComponent);
+                METHOD_COMPONENT_TEXT = classIChatBaseComponent.getMethod("c");
+            } catch (Exception ignored) {
+                // 仅影响发包文本提取，不影响主过滤功能
+            }
+
             initialized = true;
             enabled = true;
         } catch (Exception e) {
@@ -112,6 +144,15 @@ public class PacketInterceptor {
                                     return; 
                                 }
                             }
+                            if (BedWars.getHmoManager() != null && BedWars.getHmoManager().isPacketCaptureActive()) {
+                                byte position = FIELD_CHAT_POSITION != null ? FIELD_CHAT_POSITION.getByte(msg) : 0;
+                                if (position != 2) {
+                                    String rawText = extractChatText(msg, component);
+                                    if (rawText != null && !rawText.isEmpty()) {
+                                        BedWars.getHmoManager().onOutboundChatPacket(player, rawText, position);
+                                    }
+                                }
+                            }
                         } catch (Exception e) {
                             // Ignore errors in filtering
                         }
@@ -151,5 +192,39 @@ public class PacketInterceptor {
         } catch (Exception e) {
             // Ignore
         }
+    }
+
+    private static String extractChatText(Object packet, Object component) {
+        if (component != null) {
+            try {
+                if (METHOD_FROM_COMPONENT != null) {
+                    Object text = METHOD_FROM_COMPONENT.invoke(null, component);
+                    if (text instanceof String && !((String) text).isEmpty()) {
+                        return (String) text;
+                    }
+                }
+                if (METHOD_COMPONENT_TEXT != null) {
+                    Object text = METHOD_COMPONENT_TEXT.invoke(component);
+                    if (text instanceof String) {
+                        return (String) text;
+                    }
+                }
+            } catch (Exception ignored) {
+                // 回退处理
+            }
+        }
+        // 兼容 Spigot player.spigot().sendMessage(BaseComponent...) 写入的 components 字段
+        if (FIELD_CHAT_COMPONENTS != null) {
+            try {
+                Object components = FIELD_CHAT_COMPONENTS.get(packet);
+                if (components instanceof net.md_5.bungee.api.chat.BaseComponent[]) {
+                    return net.md_5.bungee.api.chat.BaseComponent.toLegacyText(
+                            (net.md_5.bungee.api.chat.BaseComponent[]) components);
+                }
+            } catch (Exception ignored) {
+                // 忽略读取异常
+            }
+        }
+        return null;
     }
 }

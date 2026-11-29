@@ -1556,6 +1556,15 @@ public class SimplifiedChinese extends Language {
         yml.addDefault(Messages.CONFIG_ITEM_NAME_NOT_SET, "&c名称未设置");
         yml.addDefault(Messages.CONFIG_ITEM_LORE_NOT_SET, Collections.singletonList("&c说明未设置"));
         yml.addDefault(Messages.UPGRADES_MENU_GUI_NAME_DEFAULT, "&8队伍升级");
+        yml.addDefault(Messages.HMO_CMD_DISPLAY, "&e/{command} hmo <status|toggle|record|score|scores|reload> &7- 管理局内消息记录与自动计分");
+        yml.addDefault(Messages.HMO_CMD_USAGE, "&e用法：/{command} hmo <status|toggle [on|off]|record [on|off]|score [on|off]|scores [竞技场]|reload>");
+        yml.addDefault(Messages.HMO_CMD_STATUS, "&b[HMO] &f总开关：{enabled} &7| &f消息记录：{record} &7| &f自动计分：{score} &7| &f活跃会话：&e{sessions}");
+        yml.addDefault(Messages.HMO_CMD_TOGGLED, "&b[HMO] &f{target} 已切换为 {state}");
+        yml.addDefault(Messages.HMO_CMD_RELOADED, "&b[HMO] &ahmo.yml 已重新加载。");
+        yml.addDefault(Messages.HMO_CMD_NO_SESSION, "&b[HMO] &c未找到对应竞技场的活跃 HMO 会话。");
+        yml.addDefault(Messages.HMO_SCORE_SUMMARY_HEADER, "&6&l================ 本局计分结算 ================");
+        yml.addDefault(Messages.HMO_SCORE_SUMMARY_LINE, "&e#{rank} {teamColor}{teamName} &f- &a&l{total} 分 &7(挖床: {bed}, 终杀: {finalKill}, 顺位: {placement})");
+        yml.addDefault(Messages.HMO_SCORE_SUMMARY_FOOTER, "&6&l==============================================");
         save();
         setPrefix(m(Messages.PREFIX));
         setPrefixStatic(m(Messages.PREFIX));

@@ -1087,6 +1087,15 @@ public class Messages {
     public static final String CONFIG_SET_CONFLICT = "command.config-set.conflict";
     public static final String CONFIG_SET_INVALID_KEY = "command.config-set.invalid-key";
     public static final String CONFIG_SET_INVALID_VALUE = "command.config-set.invalid-value";
+    public static final String HMO_CMD_DISPLAY = "command.hmo.display";
+    public static final String HMO_CMD_USAGE = "command.hmo.usage";
+    public static final String HMO_CMD_STATUS = "command.hmo.status";
+    public static final String HMO_CMD_TOGGLED = "command.hmo.toggled";
+    public static final String HMO_CMD_RELOADED = "command.hmo.reloaded";
+    public static final String HMO_CMD_NO_SESSION = "command.hmo.no-session";
+    public static final String HMO_SCORE_SUMMARY_HEADER = "hmo.score-summary.header";
+    public static final String HMO_SCORE_SUMMARY_LINE = "hmo.score-summary.line";
+    public static final String HMO_SCORE_SUMMARY_FOOTER = "hmo.score-summary.footer";
     @Deprecated(forRemoval = true)
     public static String FORMATTING_SPECTATOR_TEAM = "format-spectator-team";
     @Deprecated(forRemoval = true)

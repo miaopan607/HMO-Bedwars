@@ -63,7 +63,12 @@ public class ReJoinTask implements Runnable {
             return;
         }
         if (bedWarsTeam.getMembers().isEmpty()) {
+            boolean shouldEmitEliminated = arena.getStatus() == com.andrei1058.bedwars.api.arena.GameState.playing
+                    && !bedWarsTeam.isBedDestroyed();
             bedWarsTeam.setBedDestroyed(true);
+            if (shouldEmitEliminated) {
+                Bukkit.getPluginManager().callEvent(new com.andrei1058.bedwars.api.events.team.TeamEliminatedEvent(arena, bedWarsTeam));
+            }
             destroy();
         }
     }

@@ -109,9 +109,14 @@ public class BedWars extends JavaPlugin {
     public static BedWars plugin;
     public static VersionSupport nms;
     private static com.andrei1058.bedwars.practice.PracticeManager practiceManager;
+    private static com.andrei1058.bedwars.hmo.HmoManager hmoManager;
 
     public static com.andrei1058.bedwars.practice.PracticeManager getPracticeManager() {
         return practiceManager;
+    }
+
+    public static com.andrei1058.bedwars.hmo.HmoManager getHmoManager() {
+        return hmoManager;
     }
 
     public static boolean isPaper = false;
@@ -412,6 +417,10 @@ public class BedWars extends JavaPlugin {
         // TNT Spoil Feature
         SpoilPlayerTNTFeature.init();
 
+        // HMO 局内消息记录与多维度自动计分
+        hmoManager = new com.andrei1058.bedwars.hmo.HmoManager();
+        registerEvents(new com.andrei1058.bedwars.hmo.HmoListener(hmoManager));
+
         configurationReloadService = new com.andrei1058.bedwars.configuration.ConfigurationReloadService();
 
     }
@@ -481,6 +490,7 @@ public class BedWars extends JavaPlugin {
         shuttingDown = true;
         if (!serverSoftwareSupport) return;
         if (practiceManager != null) practiceManager.shutdown();
+        if (hmoManager != null) hmoManager.shutdown();
         if (getServerType() == ServerType.BUNGEE) {
             ArenaSocket.disable();
         }

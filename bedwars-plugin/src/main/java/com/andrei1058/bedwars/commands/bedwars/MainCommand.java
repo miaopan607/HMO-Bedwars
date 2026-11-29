@@ -119,6 +119,7 @@ public class MainCommand extends BukkitCommand implements ParentCommand {
             new com.andrei1058.bedwars.commands.bedwars.subcmds.sensitive.NPC(this, "npc");
         }
         new com.andrei1058.bedwars.commands.bedwars.subcmds.sensitive.CmdToggleReady(this, "toggleReady");
+        new com.andrei1058.bedwars.commands.bedwars.subcmds.sensitive.CmdHmo(this, "hmo");
         new CmdTpStaff(this, "tp");
         new SetKillDropsLoc(this, "setKillDrops");
     }

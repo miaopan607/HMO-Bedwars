@@ -933,36 +933,7 @@ public class Arena implements IArena {
             sendInsufficientPlayersMessage();
         } else if (status == GameState.playing) {
             BedWars.debug("removePlayer debug1");
-            int alive_teams = 0;
-            for (ITeam t : getTeams()) {
-                if (t == null) continue;
-                if (!t.getMembers().isEmpty()) {
-                    alive_teams++;
-                }
-            }
-            if (alive_teams == 1 && !BedWars.isShuttingDown()) {
-                checkWinner();
-                Bukkit.getScheduler().runTaskLater(BedWars.plugin, () -> changeStatus(GameState.restarting), 10L);
-                if (team != null) {
-                    if (!team.isBedDestroyed()) {
-                        for (Player p2 : this.getPlayers()) {
-                            p2.sendMessage(getMsg(p2, Messages.TEAM_ELIMINATED_CHAT).replace("{TeamColor}", team.getColor().chat().toString())
-                                    .replace("{TeamName}", team.getDisplayName(Language.getPlayerLanguage(p2))));
-                        }
-                        for (Player p2 : this.getSpectators()) {
-                            p2.sendMessage(getMsg(p2, Messages.TEAM_ELIMINATED_CHAT).replace("{TeamColor}", team.getColor().chat().toString())
-                                    .replace("{TeamName}", team.getDisplayName(Language.getPlayerLanguage(p2))));
-                        }
-                    }
-                }
-            } else if (alive_teams == 0 && !BedWars.isShuttingDown()) {
-                Bukkit.getScheduler().runTaskLater(BedWars.plugin, () -> changeStatus(GameState.restarting), 10L);
-            } else if (!BedWars.isShuttingDown()) {
-                //ReJoin feature
-                new ReJoin(p, this, team, cacheList);
-            }
-
-            // pvp log out
+            // 先结算 PvP 掉线击杀，再判定团灭与胜负，保证事件顺序与正常终杀一致
             if (team != null) {
                 ITeam killerTeam = getTeam(lastDamager);
                 if (lastDamager != null && isPlayer(lastDamager) && killerTeam != null) {
@@ -1006,6 +977,45 @@ public class Arena implements IArena {
                     }
                     PlayerDrops.handlePlayerDrops(this, p, lastDamager, team, killerTeam, cause, new ArrayList<>(Arrays.asList(p.getInventory().getContents())));
                 }
+            }
+
+            int alive_teams = 0;
+            for (ITeam t : getTeams()) {
+                if (t == null) continue;
+                if (!t.getMembers().isEmpty()) {
+                    alive_teams++;
+                }
+            }
+            if (alive_teams == 1 && !BedWars.isShuttingDown()) {
+                if (team != null && team.getMembers().isEmpty()) {
+                    Bukkit.getPluginManager().callEvent(new com.andrei1058.bedwars.api.events.team.TeamEliminatedEvent(this, team));
+                }
+                checkWinner();
+                Bukkit.getScheduler().runTaskLater(BedWars.plugin, () -> changeStatus(GameState.restarting), 10L);
+                if (team != null) {
+                    if (!team.isBedDestroyed()) {
+                        for (Player p2 : this.getPlayers()) {
+                            p2.sendMessage(getMsg(p2, Messages.TEAM_ELIMINATED_CHAT).replace("{TeamColor}", team.getColor().chat().toString())
+                                    .replace("{TeamName}", team.getDisplayName(Language.getPlayerLanguage(p2))));
+                        }
+                        for (Player p2 : this.getSpectators()) {
+                            p2.sendMessage(getMsg(p2, Messages.TEAM_ELIMINATED_CHAT).replace("{TeamColor}", team.getColor().chat().toString())
+                                    .replace("{TeamName}", team.getDisplayName(Language.getPlayerLanguage(p2))));
+                        }
+                    }
+                }
+            } else if (alive_teams == 0 && !BedWars.isShuttingDown()) {
+                if (team != null && team.getMembers().isEmpty()) {
+                    Bukkit.getPluginManager().callEvent(new com.andrei1058.bedwars.api.events.team.TeamEliminatedEvent(this, team));
+                }
+                Bukkit.getScheduler().runTaskLater(BedWars.plugin, () -> changeStatus(GameState.restarting), 10L);
+            } else if (!BedWars.isShuttingDown()) {
+                // 若该队床已毁且最后一名成员离场，直接视为团灭
+                if (team != null && team.isBedDestroyed() && team.getMembers().isEmpty()) {
+                    Bukkit.getPluginManager().callEvent(new com.andrei1058.bedwars.api.events.team.TeamEliminatedEvent(this, team));
+                }
+                //ReJoin feature
+                new ReJoin(p, this, team, cacheList);
             }
         }
         for (Player on : getPlayers()) {
