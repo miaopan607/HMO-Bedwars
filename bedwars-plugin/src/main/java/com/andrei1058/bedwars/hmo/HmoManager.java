@@ -243,21 +243,75 @@ public class HmoManager {
      * 向指定接收者发送格式化计分汇总（局末播报与 /bw hmo scores 共用）。
      */
     public void sendScoreSummary(CommandSender receiver, List<HmoScoreEntry.TeamScore> scores) {
+        sendScoreSummary(receiver, null, scores);
+    }
+
+    /**
+     * 向指定接收者发送格式化计分汇总，支持按玩家语言解析竞技场队伍本地化名称。
+     */
+    public void sendScoreSummary(CommandSender receiver, IArena arena, List<HmoScoreEntry.TeamScore> scores) {
         Player player = receiver instanceof Player ? (Player) receiver : null;
-        receiver.sendMessage(Language.getMsg(player, Messages.HMO_SCORE_SUMMARY_HEADER));
+        Language lang = player != null ? Language.getPlayerLanguage(player) : Language.getDefaultLanguage();
+        boolean isChinese = lang != null && lang.getIso() != null
+                && lang.getIso().toLowerCase(java.util.Locale.ROOT).startsWith("zh");
+        boolean showRegularKill = config.getRegularKillPoints() != 0.0;
+        if (!showRegularKill) {
+            for (HmoScoreEntry.TeamScore team : scores) {
+                if (team.getRegularKillPoints() != 0.0) {
+                    showRegularKill = true;
+                    break;
+                }
+            }
+        }
+
+        sendMultiline(receiver, Language.getMsg(player, Messages.HMO_SCORE_SUMMARY_HEADER));
         int rank = 1;
         for (HmoScoreEntry.TeamScore team : scores) {
+            String displayTeamName = resolveTeamDisplayName(arena, lang, team.getTeamName());
+            String winnerMark = team.isWinner() ? " §6★" : "";
+            String regularKillSegment = "";
+            if (showRegularKill) {
+                String label = isChinese ? "击杀" : "Kill";
+                regularKillSegment = " | " + label + ": "
+                        + HmoConfig.formatPoints(team.getRegularKillPoints());
+            }
             String line = Language.getMsg(player, Messages.HMO_SCORE_SUMMARY_LINE)
                     .replace("{rank}", String.valueOf(rank++))
                     .replace("{teamColor}", team.getChatColor())
-                    .replace("{teamName}", team.getTeamName())
+                    .replace("{teamName}", displayTeamName)
+                    .replace("{winnerMark}", winnerMark)
                     .replace("{total}", HmoConfig.formatPoints(team.getTotalPoints()))
                     .replace("{bed}", HmoConfig.formatPoints(team.getBedBreakPoints()))
+                    .replace("{bedCount}", String.valueOf(team.getBedBreakCount()))
                     .replace("{finalKill}", HmoConfig.formatPoints(team.getTotalFinalKillPoints()))
+                    .replace("{finalKillCount}", String.valueOf(team.getTotalFinalKillCount()))
+                    .replace("{regularKill}", HmoConfig.formatPoints(team.getRegularKillPoints()))
+                    .replace("{regularKillCount}", String.valueOf(team.getRegularKillCount()))
+                    .replace("{regularKillSegment}", regularKillSegment)
                     .replace("{placement}", HmoConfig.formatPoints(team.getPlacementPoints() + team.getWinnerBonusPoints()));
             receiver.sendMessage(line);
         }
-        receiver.sendMessage(Language.getMsg(player, Messages.HMO_SCORE_SUMMARY_FOOTER));
+        sendMultiline(receiver, Language.getMsg(player, Messages.HMO_SCORE_SUMMARY_FOOTER));
+    }
+
+    private static void sendMultiline(CommandSender receiver, String message) {
+        if (message == null || message.isEmpty()) return;
+        for (String part : message.split("\n", -1)) {
+            receiver.sendMessage(part);
+        }
+    }
+
+    private static String resolveTeamDisplayName(IArena arena, Language lang, String fallbackName) {
+        if (arena != null && lang != null && fallbackName != null) {
+            ITeam team = arena.getTeam(fallbackName);
+            if (team != null) {
+                String localized = team.getDisplayName(lang);
+                if (localized != null && !localized.isEmpty()) {
+                    return localized;
+                }
+            }
+        }
+        return fallbackName == null ? "" : fallbackName;
     }
 
     private void broadcastSummary(IArena arena, List<HmoScoreEntry.TeamScore> scores) {
@@ -265,7 +319,7 @@ public class HmoManager {
         receivers.addAll(arena.getSpectators());
         for (Player receiver : receivers) {
             if (receiver != null && receiver.isOnline()) {
-                sendScoreSummary(receiver, scores);
+                sendScoreSummary(receiver, arena, scores);
             }
         }
     }

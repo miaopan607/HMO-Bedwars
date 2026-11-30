@@ -1582,9 +1582,9 @@ public class English extends Language {
         yml.addDefault(Messages.HMO_CMD_TOGGLED, "&b[HMO] &f{target} has been set to {state}");
         yml.addDefault(Messages.HMO_CMD_RELOADED, "&b[HMO] &ahmo.yml has been reloaded.");
         yml.addDefault(Messages.HMO_CMD_NO_SESSION, "&b[HMO] &cNo active HMO session found for that arena.");
-        yml.addDefault(Messages.HMO_SCORE_SUMMARY_HEADER, "&6&l================ HMO Match Scores ================");
-        yml.addDefault(Messages.HMO_SCORE_SUMMARY_LINE, "&e#{rank} {teamColor}{teamName} &f- &a&l{total} pts &7(Bed: {bed}, Final: {finalKill}, Placement: {placement})");
-        yml.addDefault(Messages.HMO_SCORE_SUMMARY_FOOTER, "&6&l==================================================");
+        yml.addDefault(Messages.HMO_SCORE_SUMMARY_HEADER, "&6▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬\n&f                    &6&lHMO Match Scores");
+        yml.addDefault(Messages.HMO_SCORE_SUMMARY_LINE, "&e  #{rank} {teamColor}{teamName}{winnerMark} &f- &a&l{total} pts &7(Place: {placement} | Bed: {bed} | Final: {finalKill}{regularKillSegment})");
+        yml.addDefault(Messages.HMO_SCORE_SUMMARY_FOOTER, "&6▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬");
         save();
         setPrefix(m(Messages.PREFIX));
         setPrefixStatic(m(Messages.PREFIX));

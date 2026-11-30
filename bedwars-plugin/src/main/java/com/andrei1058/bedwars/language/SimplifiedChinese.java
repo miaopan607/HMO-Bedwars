@@ -1562,9 +1562,9 @@ public class SimplifiedChinese extends Language {
         yml.addDefault(Messages.HMO_CMD_TOGGLED, "&b[HMO] &f{target} 已切换为 {state}");
         yml.addDefault(Messages.HMO_CMD_RELOADED, "&b[HMO] &ahmo.yml 已重新加载。");
         yml.addDefault(Messages.HMO_CMD_NO_SESSION, "&b[HMO] &c未找到对应竞技场的活跃 HMO 会话。");
-        yml.addDefault(Messages.HMO_SCORE_SUMMARY_HEADER, "&6&l================ 本局计分结算 ================");
-        yml.addDefault(Messages.HMO_SCORE_SUMMARY_LINE, "&e#{rank} {teamColor}{teamName} &f- &a&l{total} 分 &7(挖床: {bed}, 终杀: {finalKill}, 顺位: {placement})");
-        yml.addDefault(Messages.HMO_SCORE_SUMMARY_FOOTER, "&6&l==============================================");
+        yml.addDefault(Messages.HMO_SCORE_SUMMARY_HEADER, "&6▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬\n&f                      &6&l本局计分结算");
+        yml.addDefault(Messages.HMO_SCORE_SUMMARY_LINE, "&e  #{rank} {teamColor}{teamName}{winnerMark} &f- &a&l{total} 分 &7(顺位: {placement} | 挖床: {bed} | 终杀: {finalKill}{regularKillSegment})");
+        yml.addDefault(Messages.HMO_SCORE_SUMMARY_FOOTER, "&6▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬");
         save();
         setPrefix(m(Messages.PREFIX));
         setPrefixStatic(m(Messages.PREFIX));

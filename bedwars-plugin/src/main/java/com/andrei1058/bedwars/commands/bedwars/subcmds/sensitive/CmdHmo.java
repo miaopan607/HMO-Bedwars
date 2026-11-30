@@ -130,7 +130,7 @@ public class CmdHmo extends SubCommand {
             sender.sendMessage(Language.getMsg(player, Messages.HMO_CMD_NO_SESSION));
             return;
         }
-        manager.sendScoreSummary(sender, session.getSortedTeamScores());
+        manager.sendScoreSummary(sender, arena, session.getSortedTeamScores());
     }
 
     private static Boolean parseToggleArg(String[] args, boolean defaultToggle) {
