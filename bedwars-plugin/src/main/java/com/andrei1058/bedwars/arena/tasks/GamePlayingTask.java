@@ -140,7 +140,7 @@ public class GamePlayingTask implements Runnable, PlayingTask {
             case ENDER_DRAGON:
                 dragon_spawn_countdown--;
                 if (getDragonSpawnCountdown() == 0) {
-                    announceSuddenDeathToArena();
+                    announceSuddenDeathToArena(true);
                     getArena().updateNextEvent();
                     //Configurable resources generator removal
                     if (getArena().isSuddenDeathRemoveResourceGenerator()){
@@ -165,8 +165,8 @@ public class GamePlayingTask implements Runnable, PlayingTask {
                     return;
                 }
                 if (secondDragonSpawnDelay > 0 && suddenDeathElapsedSeconds == secondDragonSpawnDelay) {
-                    // 第二波末影龙刷新时补发公告与音效
-                    announceSuddenDeathToArena();
+                    // 第二波末影龙刷新时补发聊天公告与音效，不再重弹绝杀模式标题
+                    announceSuddenDeathToArena(false);
                     Sounds.playSound(NextEvent.ENDER_DRAGON.getSoundPath(), getArena().getPlayers());
                     Sounds.playSound(NextEvent.ENDER_DRAGON.getSoundPath(), getArena().getSpectators());
                     spawnSuddenDeathDragons();
@@ -262,17 +262,19 @@ public class GamePlayingTask implements Runnable, PlayingTask {
         }
     }
 
-    private void announceSuddenDeathToArena() {
+    private void announceSuddenDeathToArena(boolean sendTitle) {
         for (Player p : getArena().getPlayers()) {
-            announceSuddenDeath(p);
+            announceSuddenDeath(p, sendTitle);
         }
         for (Player p : getArena().getSpectators()) {
-            announceSuddenDeath(p);
+            announceSuddenDeath(p, sendTitle);
         }
     }
 
-    private void announceSuddenDeath(Player p) {
-        nms.sendTitle(p, getMsg(p, Messages.NEXT_EVENT_TITLE_ANNOUNCE_SUDDEN_DEATH), getMsg(p, Messages.NEXT_EVENT_SUBTITLE_ANNOUNCE_SUDDEN_DEATH), 0, 40, 10);
+    private void announceSuddenDeath(Player p, boolean sendTitle) {
+        if (sendTitle) {
+            nms.sendTitle(p, getMsg(p, Messages.NEXT_EVENT_TITLE_ANNOUNCE_SUDDEN_DEATH), getMsg(p, Messages.NEXT_EVENT_SUBTITLE_ANNOUNCE_SUDDEN_DEATH), 0, 40, 10);
+        }
         for (ITeam t : getArena().getTeams()) {
             if (!hasLivingMembers(t)) continue;
             p.sendMessage(getMsg(p, Messages.NEXT_EVENT_CHAT_ANNOUNCE_SUDDEN_DEATH).replace("{TeamDragons}", "1")

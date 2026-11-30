@@ -4,18 +4,21 @@ import com.andrei1058.bedwars.api.arena.GameState;
 import com.andrei1058.bedwars.api.arena.IArena;
 import com.andrei1058.bedwars.api.arena.team.ITeam;
 import net.minecraft.server.v1_8_R3.AxisAlignedBB;
+import net.minecraft.server.v1_8_R3.DamageSource;
+import net.minecraft.server.v1_8_R3.EntityComplexPart;
 import net.minecraft.server.v1_8_R3.EntityEnderDragon;
 import net.minecraft.server.v1_8_R3.EntityPlayer;
 import net.minecraft.server.v1_8_R3.MathHelper;
 import net.minecraft.server.v1_8_R3.World;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer;
 import org.bukkit.entity.Player;
-import org.bukkit.event.entity.EntityTargetEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.entity.EntityTargetEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,6 +27,11 @@ public class BedWarsDragon extends EntityEnderDragon {
 
     private final ITeam ownerTeam;
     private final IArena arena;
+    private boolean orbiting;
+    private int orbitTicks;
+    private double orbitX;
+    private double orbitY;
+    private double orbitZ;
 
     public BedWarsDragon(World world, ITeam ownerTeam) {
         super(world);
@@ -64,30 +72,116 @@ public class BedWarsDragon extends EntityEnderDragon {
         return target instanceof EntityPlayer && isValidTarget(((EntityPlayer) target).getBukkitEntity());
     }
 
+    private void acquireTarget() {
+        Player candidate = findTarget();
+        if (candidate == null) {
+            target = null;
+            return;
+        }
+        EntityTargetEvent event = new EntityTargetEvent(getBukkitEntity(), candidate, EntityTargetEvent.TargetReason.RANDOM_TARGET);
+        Bukkit.getPluginManager().callEvent(event);
+        if (!event.isCancelled() && event.getTarget() instanceof Player && isValidTarget((Player) event.getTarget())) {
+            target = ((CraftPlayer) event.getTarget()).getHandle();
+            a = target.locX;
+            b = target.locY;
+            c = target.locZ;
+        } else {
+            target = null;
+        }
+    }
+
+    // 贴脸或受击后清空目标并飞往旁观点，到达后再发起下一次俯冲。
+    private void enterOrbit() {
+        Location point = arena.getSpectatorLocation() != null ? arena.getSpectatorLocation() : arena.getWaitingLocation();
+        if (point != null) {
+            orbitX = point.getX();
+            orbitY = point.getY();
+            orbitZ = point.getZ();
+            double dx = orbitX - locX, dy = orbitY - locY, dz = orbitZ - locZ;
+            if (dx * dx + dy * dy + dz * dz < 256.0D) {
+                orbitY = Math.min(240.0D, Math.max(orbitY, locY) + 16.0D);
+            }
+        } else {
+            orbitX = locX;
+            orbitY = Math.min(240.0D, locY + 16.0D);
+            orbitZ = locZ;
+        }
+        orbiting = true;
+        orbitTicks = 0;
+        target = null;
+        a = orbitX;
+        b = orbitY;
+        c = orbitZ;
+    }
+
+    // 屏蔽其他末影龙翅膀和实体碰撞施加的外部推力，避免双龙重合时互相击飞或产生 NaN 速度。
+    @Override
+    public void g(double d0, double d1, double d2) {
+    }
+
+    @Override
+    public boolean a(EntityComplexPart part, DamageSource source, float damage) {
+        boolean damaged = super.a(part, source, damage);
+        if (!orbiting) {
+            enterOrbit();
+        }
+        return damaged;
+    }
+
     @Override
     public void m() {
         if (arena.getStatus() != GameState.playing) {
             getBukkitEntity().remove();
             return;
         }
-        if (!hasValidTarget()) {
+        EntityPlayer chaseTarget = null;
+        if (orbiting) {
+            orbitTicks++;
             target = null;
-            Player candidate = findTarget();
-            if (candidate != null) {
-                EntityTargetEvent event = new EntityTargetEvent(getBukkitEntity(), candidate, EntityTargetEvent.TargetReason.RANDOM_TARGET);
-                Bukkit.getPluginManager().callEvent(event);
-                if (!event.isCancelled() && event.getTarget() instanceof Player && isValidTarget((Player) event.getTarget())) {
-                    target = ((CraftPlayer) event.getTarget()).getHandle();
+            a = orbitX;
+            b = orbitY;
+            c = orbitZ;
+            double dx = orbitX - locX, dy = orbitY - locY, dz = orbitZ - locZ;
+            // 到达旁观点（或超时兜底）后再重新锁定敌方玩家俯冲。
+            if (dx * dx + dy * dy + dz * dz < 144.0D || orbitTicks > 160) {
+                orbiting = false;
+                acquireTarget();
+                if (target == null) {
+                    enterOrbit();
+                } else {
+                    chaseTarget = (EntityPlayer) target;
+                }
+            }
+        } else {
+            if (!hasValidTarget()) {
+                acquireTarget();
+            }
+            if (target == null) {
+                enterOrbit();
+            } else {
+                chaseTarget = (EntityPlayer) target;
+            }
+        }
+
+        super.m();
+
+        if (orbiting) {
+            target = null;
+            a = orbitX;
+            b = orbitY;
+            c = orbitZ;
+        } else {
+            if (!hasValidTarget()) {
+                target = null;
+            }
+            // 等龙真正贴近并完成本 tick 撞击判定后再拉起，避免提前 10 格抬头从头顶飞过。
+            if (chaseTarget != null) {
+                double dx = chaseTarget.locX - locX, dy = chaseTarget.locY - locY, dz = chaseTarget.locZ - locZ;
+                if (dx * dx + dy * dy + dz * dz < 36.0D) {
+                    enterOrbit();
                 }
             }
         }
-        if (target != null) {
-            a = target.locX;
-            b = target.locY;
-            c = target.locZ;
-        }
-        super.m();
-        if (!hasValidTarget()) target = null;
         if (world.isClientSide || !isAlive() || getHealth() <= 0 || ce()
                 || !world.getGameRules().getBoolean("mobGriefing")) {
             return;
