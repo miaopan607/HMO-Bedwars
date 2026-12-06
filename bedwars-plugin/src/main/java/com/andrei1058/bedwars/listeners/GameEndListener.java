@@ -5,6 +5,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
@@ -22,7 +23,10 @@ public class GameEndListener implements Listener {
 
         // clear inventories
         for (UUID p : event.getAliveWinners()) {
-            Bukkit.getPlayer(p).getInventory().clear();
+            Player player = Bukkit.getPlayer(p);
+            if (player != null && player.isOnline()) {
+                player.getInventory().clear();
+            }
         }
 
         // clear dropped items

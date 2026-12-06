@@ -1,5 +1,6 @@
 package com.andrei1058.bedwars.hmo;
 
+import com.andrei1058.bedwars.BedWars;
 import com.andrei1058.bedwars.api.arena.GameState;
 import com.andrei1058.bedwars.api.arena.IArena;
 import com.andrei1058.bedwars.api.arena.NextEvent;
@@ -16,6 +17,7 @@ import com.andrei1058.bedwars.api.events.server.ArenaDisableEvent;
 import com.andrei1058.bedwars.api.events.server.ArenaRestartEvent;
 import com.andrei1058.bedwars.api.events.team.TeamEliminatedEvent;
 import com.andrei1058.bedwars.api.language.Language;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -66,6 +68,17 @@ public class HmoListener implements Listener {
                 && manager.isRecordingActive()
                 && manager.getConfig().isRecordPreGame()) {
             manager.getOrCreateSession(arena, false);
+            return;
+        }
+
+        if (newState == GameState.restarting && existing != null
+                && !BedWars.isShuttingDown() && BedWars.plugin.isEnabled()) {
+            // 若对局以平局/强制结束/全员离开进入 restarting 而未触发 GameEndEvent，下一 tick 趁 Arena 与玩家仍在场内兜底结算
+            Bukkit.getScheduler().runTask(BedWars.plugin, () -> {
+                HmoMatchSession current = manager.getSession(arena);
+                if (current == null || current != existing) return;
+                completeSession(arena, current, null);
+            });
         }
     }
 
@@ -280,7 +293,10 @@ public class HmoListener implements Listener {
         HmoMatchSession session = manager.getSession(arena);
         if (session == null) return;
 
-        ITeam winner = event.getTeamWinner();
+        completeSession(arena, session, event.getTeamWinner());
+    }
+
+    private void completeSession(IArena arena, HmoMatchSession session, ITeam winner) {
         if (manager.isRecordingActive()) {
             String winnerName = winner == null ? "无（平局/强制结束）" : winner.getName();
             session.recordMessage(

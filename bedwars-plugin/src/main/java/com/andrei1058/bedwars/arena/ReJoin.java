@@ -25,6 +25,7 @@ import com.andrei1058.bedwars.api.arena.GameState;
 import com.andrei1058.bedwars.api.arena.IArena;
 import com.andrei1058.bedwars.api.arena.team.ITeam;
 import com.andrei1058.bedwars.api.configuration.ConfigPath;
+import com.andrei1058.bedwars.api.events.team.TeamEliminatedEvent;
 import com.andrei1058.bedwars.api.language.Language;
 import com.andrei1058.bedwars.api.language.Messages;
 import com.andrei1058.bedwars.arena.tasks.ReJoinTask;
@@ -170,15 +171,16 @@ public class ReJoin {
         ArenaSocket.sendMessage(json.toString());
         if (bwt != null && destroyTeam && bwt.getMembers().isEmpty()) {
             bwt.setBedDestroyed(true);
-            if (bwt != null) {
-                for (Player p2 : arena.getPlayers()) {
-                    p2.sendMessage(getMsg(p2, Messages.TEAM_ELIMINATED_CHAT).replace("{TeamColor}", bwt.getColor().chat().toString())
-                            .replace("{TeamName}", bwt.getDisplayName(Language.getPlayerLanguage(p2))));
-                }
-                for (Player p2 : arena.getSpectators()) {
-                    p2.sendMessage(getMsg(p2, Messages.TEAM_ELIMINATED_CHAT).replace("{TeamColor}", bwt.getColor().chat().toString())
-                            .replace("{TeamName}", bwt.getDisplayName(Language.getPlayerLanguage(p2))));
-                }
+            if (arena.getStatus() == GameState.playing) {
+                Bukkit.getPluginManager().callEvent(new TeamEliminatedEvent(arena, bwt));
+            }
+            for (Player p2 : arena.getPlayers()) {
+                p2.sendMessage(getMsg(p2, Messages.TEAM_ELIMINATED_CHAT).replace("{TeamColor}", bwt.getColor().chat().toString())
+                        .replace("{TeamName}", bwt.getDisplayName(Language.getPlayerLanguage(p2))));
+            }
+            for (Player p2 : arena.getSpectators()) {
+                p2.sendMessage(getMsg(p2, Messages.TEAM_ELIMINATED_CHAT).replace("{TeamColor}", bwt.getColor().chat().toString())
+                        .replace("{TeamName}", bwt.getDisplayName(Language.getPlayerLanguage(p2))));
             }
             arena.checkWinner();
         }

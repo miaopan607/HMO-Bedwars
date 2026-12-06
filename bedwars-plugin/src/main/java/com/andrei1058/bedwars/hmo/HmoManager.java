@@ -204,7 +204,13 @@ public class HmoManager {
         activeSessions.clear();
         playerWorldIndex.clear();
         for (Map.Entry<String, HmoMatchSession> entry : remaining) {
-            finalizeAndPersist(entry.getValue(), null, null, "SERVER_SHUTDOWN", false, false);
+            HmoMatchSession session = entry.getValue();
+            if (session != null && session.getCurrentState() == GameState.restarting) {
+                IArena arena = Arena.getArenaByIdentifier(entry.getKey());
+                finalizeAndPersist(session, arena, null, "DRAW_OR_FORCED", isScoringActive(), false);
+            } else {
+                finalizeAndPersist(session, null, null, "SERVER_SHUTDOWN", false, false);
+            }
         }
     }
 

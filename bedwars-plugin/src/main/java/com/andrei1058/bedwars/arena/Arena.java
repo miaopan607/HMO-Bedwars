@@ -2248,46 +2248,10 @@ public class Arena implements IArena {
                         StatisticsOrdered.StringParser statParser = topInChat.newParser();
 
                         for (Player receiver : receivers) {
-
-                            Language playerLang = Language.getPlayerLanguage(receiver);
-
-                            String winnerTeamChat = playerLang.m(Messages.GAME_END_TEAM_WON_CHAT);
-                            // check if message disabled
-                            if (null != winnerTeamChat && !winnerTeamChat.isBlank()) {
-                                receiver.sendMessage(winnerTeamChat.replace("{TeamColor}", winner.getColor().chat().toString())
-                                        .replace("{TeamName}", winner.getDisplayName(playerLang)));
-                            }
-
-                            if (winner.getMembers().contains(receiver) || winner.wasMember(receiver.getUniqueId())) {
-                                nms.sendTitle(receiver, getMsg(receiver, Messages.GAME_END_VICTORY_PLAYER_TITLE), null, 0, 70, 20);
-                            } else {
-                                nms.sendTitle(receiver, playerLang.m(Messages.GAME_END_GAME_OVER_PLAYER_TITLE), null, 0, 70, 20);
-                            }
-
-                            statParser.resetIndex();
-
-                            // check if message is disabled
-                            List<String> topChat = getList(receiver, Messages.GAME_END_TOP_PLAYER_CHAT);
-                            if (topChat.isEmpty() || topChat.size() == 1 && topChat.get(0).isEmpty()) {
-                                continue;
-                            }
-
-                            for (String s : topChat) {
-
-                                String msg = statParser.parseString(s, playerLang, playerLang.m(Messages.MEANING_NOBODY));
-                                if (null == msg) {
-                                    continue;
-                                }
-
-                                msg = msg.replace("{winnerFormat}", getMaxInTeam() > 1 ? playerLang.m(Messages.FORMATTING_TEAM_WINNER_FORMAT).replace("{members}", winners.toString()) : playerLang.m(Messages.FORMATTING_SOLO_WINNER_FORMAT).replace("{members}", winners.toString()))
-                                        .replace("{TeamColor}", winner.getColor().chat().toString()).replace("{TeamName}", winner.getDisplayName(playerLang));
-
-                                receiver.sendMessage(SupportPAPI.getSupportPAPI().replace(receiver, msg));
-                            }
-
-                            ISidebar sidebar = SidebarService.getInstance().getSidebar(receiver);
-                            if (sidebar instanceof BwSidebar) {
-                                ((BwSidebar) sidebar).setTopStatistics(topInSidebar);
+                            try {
+                                sendGameEndSummaryToReceiver(receiver, winners.toString(), statParser, topInSidebar);
+                            } catch (Exception ex) {
+                                plugin.getLogger().log(Level.WARNING, "Failed to send game end summary to " + receiver.getName(), ex);
                             }
                         }
                     }
@@ -2321,6 +2285,55 @@ public class Arena implements IArena {
             if (players.isEmpty() && status != GameState.restarting) {
                 changeStatus(GameState.restarting);
             }
+        }
+    }
+
+    private void sendGameEndSummaryToReceiver(
+            Player receiver,
+            String winnersText,
+            StatisticsOrdered.StringParser statParser,
+            StatisticsOrdered topInSidebar) {
+        Language playerLang = Language.getPlayerLanguage(receiver);
+
+        String winnerTeamChat = playerLang.m(Messages.GAME_END_TEAM_WON_CHAT);
+        if (null != winnerTeamChat && !winnerTeamChat.isBlank()) {
+            receiver.sendMessage(winnerTeamChat.replace("{TeamColor}", winner.getColor().chat().toString())
+                    .replace("{TeamName}", winner.getDisplayName(playerLang)));
+        }
+
+        if (winner.getMembers().contains(receiver) || winner.wasMember(receiver.getUniqueId())) {
+            nms.sendTitle(receiver, getMsg(receiver, Messages.GAME_END_VICTORY_PLAYER_TITLE), null, 0, 70, 20);
+        } else {
+            nms.sendTitle(receiver, playerLang.m(Messages.GAME_END_GAME_OVER_PLAYER_TITLE), null, 0, 70, 20);
+        }
+
+        statParser.resetIndex();
+
+        List<String> topChat = getList(receiver, Messages.GAME_END_TOP_PLAYER_CHAT);
+        if (topChat.isEmpty() || topChat.size() == 1 && topChat.get(0).isEmpty()) {
+            return;
+        }
+
+        String winnerFormat = getMaxInTeam() > 1
+                ? playerLang.m(Messages.FORMATTING_TEAM_WINNER_FORMAT).replace("{members}", winnersText)
+                : playerLang.m(Messages.FORMATTING_SOLO_WINNER_FORMAT).replace("{members}", winnersText);
+        String teamColor = winner.getColor().chat().toString();
+        String teamName = winner.getDisplayName(playerLang);
+
+        for (String s : topChat) {
+            String msg = statParser.parseString(s, playerLang, playerLang.m(Messages.MEANING_NOBODY));
+            if (null == msg) {
+                continue;
+            }
+            msg = msg.replace("{winnerFormat}", winnerFormat)
+                    .replace("{TeamColor}", teamColor)
+                    .replace("{TeamName}", teamName);
+            receiver.sendMessage(SupportPAPI.getSupportPAPI().replace(receiver, msg));
+        }
+
+        ISidebar sidebar = SidebarService.getInstance().getSidebar(receiver);
+        if (sidebar instanceof BwSidebar) {
+            ((BwSidebar) sidebar).setTopStatistics(topInSidebar);
         }
     }
 

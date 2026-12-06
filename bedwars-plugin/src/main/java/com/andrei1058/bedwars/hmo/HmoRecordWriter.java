@@ -37,7 +37,7 @@ public final class HmoRecordWriter {
 
         File dir = new File(BedWars.plugin.getDataFolder(), config.getOutputDir());
         if (!dir.exists() && !dir.mkdirs()) {
-            BedWars.plugin.getLogger().warning("[HMO] 无法创建记录目录: " + dir.getAbsolutePath());
+            BedWars.plugin.getLogger().severe("[HMO] 无法创建记录目录: " + dir.getAbsolutePath());
             return;
         }
 
@@ -80,7 +80,7 @@ public final class HmoRecordWriter {
                 writer.newLine();
             }
         } catch (IOException ex) {
-            BedWars.plugin.getLogger().log(Level.WARNING, "[HMO] 写入局内消息日志失败: " + file.getName(), ex);
+            BedWars.plugin.getLogger().log(Level.SEVERE, "[HMO] 写入局内消息日志失败: " + file.getName(), ex);
         }
     }
 
@@ -92,7 +92,7 @@ public final class HmoRecordWriter {
                 new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8))) {
             writer.write(GSON.toJson(root));
         } catch (IOException ex) {
-            BedWars.plugin.getLogger().log(Level.WARNING, "[HMO] 写入计分 JSON 失败: " + file.getName(), ex);
+            BedWars.plugin.getLogger().log(Level.SEVERE, "[HMO] 写入计分 JSON 失败: " + file.getName(), ex);
         }
     }
 
